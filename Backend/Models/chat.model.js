@@ -1,10 +1,11 @@
 import mongoose from "mongoose";
 
+
 const chatSchema = new mongoose.Schema({
   userId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "User",
-    required : true
+    required: true
   },
 
   title: {
@@ -15,7 +16,22 @@ const chatSchema = new mongoose.Schema({
 
   documentName: {
     type: String,
-    required: true
+   
+  },
+
+  documentUrl: {
+    type: String,
+    
+  },
+
+  documentPublicId: {
+    type: String,
+   
+  },
+
+  documentFormat: {
+    type: String,
+    default: "pdf"
   },
 
   summary: {
@@ -45,6 +61,7 @@ const chatSchema = new mongoose.Schema({
 }, {
   timestamps: true
 });
+
 
 chatSchema.index({ userId: 1, createdAt: -1 });
 

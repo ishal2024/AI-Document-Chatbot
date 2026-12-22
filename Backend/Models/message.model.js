@@ -9,15 +9,16 @@ const messageSchema = new mongoose.Schema(
       index: true
     },
 
-    userText: {
+    role: {
+      type: String,
+      enum: ["system", "user", "assistant"],
+      required: true
+    },
+
+    content: {
       type: String,
       required: true,
       trim: true
-    },
-
-    aiResponse: {
-      type: String,
-      required: true
     },
 
     inputTokens: {

@@ -2,8 +2,9 @@ import express from 'express'
 import dotenv from 'dotenv'
 dotenv.config()
 import { authGoogleController, getUserInfoController, googleCallbackController, logoutController } from '../Controllers/auth.controller.js'
-import { verifyToken } from '../Services/verifyToken.service.js'
 import session from 'express-session'
+import { getUserInfo } from '../Middleware/getUser.middleware.js'
+import { verifyToken } from '../Middleware/verifyToken.middleware.js'
 
 const router = express.Router()
 
@@ -22,7 +23,7 @@ router.get('/google' , authGoogleController)
 
 router.get('/google/callback'  , googleCallbackController)
 
-router.get("/me", verifyToken , getUserInfoController);
+router.get("/me", verifyToken , getUserInfo , getUserInfoController);
 
 router.get("/logout", logoutController);
 

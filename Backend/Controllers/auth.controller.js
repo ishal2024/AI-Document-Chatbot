@@ -1,6 +1,7 @@
 import crypto from "crypto"
 import jwt from "jsonwebtoken"
 import User from "../Models/user.model.js"
+import Chat from "../Models/chat.model.js";
 
 
 const GOOGLE_AUTH_URL =
@@ -139,19 +140,25 @@ export async function googleCallbackController(req,res,next){
   }
 }
 
-export async function getUserInfoController(req,res,next){
+export async function getUserInfoController(req, res, next) {
   try {
-    const user = await User.findById(req.userId).select(
-      "name email profilePicture"
-    );
+    const user = req?.user;
 
-    if (!user) {
-      return res.status(401).json({
-        message: "User not found",
-      });
-    }
+    const chats = await Chat.find({
+      userId: req?.userId
+    })
+      .select("_id title documentName messageCount")
+      .sort({ createdAt: -1 })
+      .lean();
 
-    res.json({ user });
+    return res.status(200).json({
+      success: true,
+      data: {
+        user,
+        chats
+      }
+    });
+
   } catch (error) {
     next(error);
   }

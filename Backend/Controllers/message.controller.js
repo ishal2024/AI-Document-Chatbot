@@ -1,65 +1,13 @@
 import mongoose from "mongoose";
-import { qdrantClient, COLLECTION_NAME } from "../Config/qdrant.config.js";
+import { weaviateClient, COLLECTION_NAME } from "../Config/weaviate.config.js";
 import { generateEmbeddings } from "../Services/textEmbedding.service.js";
 import { generateResponse } from "../Services/generateResponse.service.js";
 import Message from "../Models/message.model.js";
 import Chat from "../Models/chat.model.js";
+import { saveMessage } from "../Services/saveMessage.service.js";
 
-export const saveMessage = async (chatId, inputText, aiResult) => {
-    const session = await mongoose.startSession();
 
-    try {
-        let message;
-
-        await session.withTransaction(async () => {
-
-            // 1. Create message
-            [message] = await Message.create(
-                [
-                    {
-                        chatId,
-                        userText: inputText,
-                        aiResponse: aiResult.response,
-                        inputTokens: aiResult.inputTokens,
-                        outputTokens: aiResult.outputTokens,
-                        totalTokens: aiResult.totalTokens
-                    }
-                ],
-                { session }
-            );
-
-            // 2. Update chat
-            const updatedChat = await Chat.findByIdAndUpdate(
-                chatId,
-                {
-                    $inc: {
-                        messageCount: 1,
-                        // totalToken: aiResult.totalTokens
-                    },
-                    $set: {
-                        lastMessageAt: new Date()
-                    }
-                },
-                {
-                    new: true,
-                    session,
-                    runValidators: true
-                }
-            );
-
-            if (!updatedChat) {
-                throw new Error("Chat not found");
-            }
-        });
-
-        return message;
-
-    } finally {
-        await session.endSession();
-    }
-};
-
-export const generateResponseController = async (req, res, next) => {
+export const generateResponseController = async (req, res) => {
     try {
         const { chatId, inputText } = req.body;
 
@@ -79,61 +27,125 @@ export const generateResponseController = async (req, res, next) => {
             });
         }
 
-        if (inputText.length > 1000) {
+        // 3. Validate inputText
+        if (typeof inputText !== "string" || !inputText.trim()) {
             return res.status(400).json({
                 success: false,
-                message: "Input text cannot exceed 1000 characters."
+                message: "Input text must be a non-empty string."
             });
         }
 
-        // 4. Convert input text into embedding vector
+        if (inputText.length > 5000) {
+            return res.status(400).json({
+                success: false,
+                message: "Input text cannot exceed 5000 characters."
+            });
+        }
+
+        // 4. Check chat existence
+        const chat = await Chat.findById(chatId).select("_id");
+
+        if (!chat) {
+            return res.status(404).json({
+                success: false,
+                message: "Chat not found."
+            });
+        }
+
+        // 5. Fetch complete conversation history
+        const previousMessages = await Message.find({ chatId })
+            .select("role content")
+            .sort({ createdAt: 1 })
+            .lean();
+
+        // 6. Convert history into Groq-compatible format
+        const conversationHistory = previousMessages.map((message) => ({
+            role: message.role,
+            content: message.content
+        }));
+
+        // 7. Generate query embedding
         const queryVector = await generateEmbeddings(inputText.trim());
 
-        // console.log("query vector" , queryVector)
+        // 8. Search relevant vectors in Weaviate
+        const collection = weaviateClient.collections.get(COLLECTION_NAME);
 
-        // 5. Search relevant vectors in Qdrant
-        const searchResult = await qdrantClient.query(
-            COLLECTION_NAME,
+        const searchResult = await collection.query.nearVector(
+            queryVector[0],
             {
-                query: queryVector[0],
+                filters: collection.filter
+                    .byProperty("chatId")
+                    .equal(chatId.toString()),
 
-                filter: {
-                    must: [
-                        {
-                            key: "chatId",
-                            match: {
-                                value: chatId.toString()
-                            }
-                        }
-                    ]
-                },
-
-                limit: 2,
-                with_payload: true
+                limit: 2
             }
         );
 
-        const context = searchResult.points
-            .map((point) => point.payload?.content)
-            .join("\n\n");
+        // 9. Extract relevant context
+        const results = searchResult.objects.map((obj) => {
+            return obj.properties.content;
+        });
 
-        console.log("context ", context)
+        const context = results.join(
+            "\n---------- Next Line ------------\n"
+        );
 
-        // Generate AI response
-        const aiResult = await generateResponse(inputText, context);
+        // 10. Generate AI response
+        const aiResult = await generateResponse(
+            inputText,
+            context,
+            conversationHistory
+        );
 
-        console.log(aiResult);
-
+        // 11. Save both user and assistant messages
         const savedMessage = await saveMessage(
             chatId,
             inputText,
             aiResult
         );
 
+        // 12. Send response
         return res.status(200).json({
             success: true,
-            message: "AI response generated",
-            data: {aiResult , message : savedMessage}
+            message: "AI response generated successfully.",
+            data: {
+                aiResult,
+                message: savedMessage
+            }
+        });
+
+    } catch (error) {
+
+        console.error("Generate response controller error:", error);
+
+        return res.status(error.statusCode || 500).json({
+            success: false,
+            message: error.statusCode
+                ? error.message
+                : "Something went wrong while generating AI response."
+        });
+    }
+};
+
+export const getAllMessages = async (req, res, next) => {
+    try {
+        const { chatId } = req.body;
+
+        if (!chatId) {
+            return res.status(400).json({
+                success: false,
+                message: "Chat ID is required"
+            });
+        }
+
+        const messages = await Message.find({ chatId })
+            .sort({ createdAt: 1 })
+
+        return res.status(200).json({
+            success: true,
+            message: "Messages fetched successfully",
+            totalMessages: messages.length,
+            data: messages
         });
 
     } catch (error) {

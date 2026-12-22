@@ -1,7 +1,7 @@
 import groq from "../Config/groq.config.js";
 
 
-export async function generateResponse(inputText, context) {
+export async function generateResponse(inputText, context , conversationHistory) {
 
   const completion = await groq.chat.completions.create({
     model: process.env.GROQ_MODEL,
@@ -25,6 +25,7 @@ export async function generateResponse(inputText, context) {
           ${context}
         `
       },
+      ...conversationHistory,
       {
         role: "user",
         content: inputText

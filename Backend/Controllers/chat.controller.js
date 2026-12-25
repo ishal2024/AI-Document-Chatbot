@@ -276,3 +276,57 @@ export async function deleteChatController(req, res) {
 }
 
 
+export const getChatDetailController = async (req, res) => {
+    try {
+        const { chatId } = req.params;
+
+        // 1. Validate chatId
+        if (!mongoose.Types.ObjectId.isValid(chatId)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid chatId."
+            });
+        }
+
+        console.log("Hello world")
+
+        // 2. Fetch chat details
+        const chat = await Chat.findOne({
+            _id: chatId,
+            userId: req.userId
+        }).lean();
+
+        console.log("User id " , req?.userId)
+        console.log("Chat id " , chatId)
+
+        if (!chat) {
+            return res.status(404).json({
+                success: false,
+                message: "Chat not found."
+            });
+        }
+
+        // 3. Fetch all messages belonging to the chat
+        const messages = await Message.find({ chatId })
+            .sort({ createdAt: 1, _id: 1 })
+            .lean();
+
+        // 4. Send response
+        return res.status(200).json({
+            success: true,
+            message: "Chat details fetched successfully.",
+            data: {
+                chat,
+                messages
+            }
+        });
+
+    } catch (error) {
+        console.error("Get chat details error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to fetch chat details."
+        });
+    }
+};

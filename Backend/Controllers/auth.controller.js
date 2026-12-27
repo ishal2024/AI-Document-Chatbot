@@ -20,11 +20,11 @@ const GOOGLE_USERINFO_URL =
 
 
 // Step 1: Redirect the user to Google.
-export function authGoogleController(req,res,next){
+export function authGoogleController(req, res, next) {
   try {
     const state = crypto.randomBytes(32).toString("hex");
     req.session.oauthState = state;
-  
+
     const params = new URLSearchParams({
       client_id: process.env.GOOGLE_CLIENT_ID,
       redirect_uri: process.env.GOOGLE_REDIRECT_URI,
@@ -33,17 +33,17 @@ export function authGoogleController(req,res,next){
       prompt: "select_account",
       state,
     });
-  
+
     res.redirect(`${GOOGLE_AUTH_URL}?${params.toString()}`);
-    
+
   } catch (error) {
     console.log(error?.message)
     next(error)
   }
 }
 
-export async function googleCallbackController(req,res,next){
-    try {
+export async function googleCallbackController(req, res, next) {
+  try {
     const { code, state, error } = req.query;
 
     if (error) {
@@ -132,9 +132,9 @@ export async function googleCallbackController(req,res,next){
     // Step 7: Establish your own login cookie.
     res.cookie("token", token, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      maxAge: 60 * 60 * 1000,
+      secure: true,
+      sameSite: "none",
+      maxAge: 7 * 24 * 60 * 60 * 1000
     });
 
     return res.redirect(
@@ -172,8 +172,8 @@ export async function getUserInfoController(req, res, next) {
 export function logoutController(req, res) {
   res.clearCookie("token", {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
+    secure: true,
+    sameSite: "none",
   });
 
   return res.status(200).json({
@@ -262,8 +262,8 @@ export async function deleteUserController(req, res) {
     // STEP 12: Clear authentication cookie
     res.clearCookie("token", {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
+      secure: true,
+      sameSite: "none",
     });
 
     // STEP 13: Success response

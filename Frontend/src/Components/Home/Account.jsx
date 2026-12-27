@@ -21,6 +21,7 @@ const Account = () => {
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
 
     const [isLoggingOut, setIsLoggingOut] = useState(false);
+    const [isDeleting, setIsDeleting] = useState(false);
     const navigate = useNavigate();
 
     const userInfo = useSelector((state) => state.user.userInfo);
@@ -52,6 +53,37 @@ const Account = () => {
             );
         } finally {
             setIsLoggingOut(false);
+        }
+    };
+
+
+
+    const deleteUser = async () => {
+        try {
+            setIsDeleting(true);
+
+            const response = await api.delete(
+                "/auth/delete/user",
+                {
+                    withCredentials: true,
+                }
+            );
+
+            if (response.data.success) {
+                navigate("/login", { replace: true });
+                setIsDeleteModalOpen(false)
+            } else {
+                alert(response.data.message || "Failed to delete account.");
+            }
+
+        } catch (error) {
+            alert(
+                error.response?.data?.message ||
+                "Something went wrong while deleting your account."
+            );
+        } finally {
+            setIsDeleting(false);
+            
         }
     };
 
@@ -287,6 +319,7 @@ const Account = () => {
                         <button
                             type="button"
                             onClick={() => setIsDeleteModalOpen(false)}
+                            disabled={isDeleting}
                             aria-label="Close confirmation modal"
                             className="absolute top-4 right-4 flex h-8 w-8 items-center justify-center rounded-xl text-[#64748B] transition-colors hover:bg-[#F5F3FF] hover:text-[#1E293B] cursor-pointer"
                         >
@@ -312,17 +345,28 @@ const Account = () => {
                             <button
                                 type="button"
                                 onClick={() => setIsDeleteModalOpen(false)}
+                                disabled={isDeleting}
                                 className="inline-flex w-full sm:w-auto items-center justify-center rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2.5 text-sm font-semibold text-[#1E293B] transition-colors hover:bg-[#F5F3FF] cursor-pointer"
                             >
                                 Cancel
                             </button>
                             <button
                                 type="button"
-                                onClick={() => setIsDeleteModalOpen(false)}
-                                className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-rose-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-rose-700 cursor-pointer"
+                                onClick={deleteUser}
+                                disabled={isDeleting}
+                                className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-rose-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-rose-700 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                             >
-                                <Trash2 className="h-4 w-4" />
-                                <span>Delete Account</span>
+                                {isDeleting ? (
+                                    <>
+                                        <Loader2 className="h-4 w-4 animate-spin" />
+                                        <span>Deleting Account...</span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <Trash2 className="h-4 w-4" />
+                                        <span>Delete Account</span>
+                                    </>
+                                )}
                             </button>
                         </div>
                     </div>

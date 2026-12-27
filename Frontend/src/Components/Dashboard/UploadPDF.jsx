@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import api from "../../axios";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { setUpdateChatHistory } from "../../Redux/userSlicer";
 
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
@@ -23,6 +23,7 @@ const UploadPDF = () => {
   const [errorMessage, setErrorMessage] = useState("");
   const [isCreating, setIsCreating] = useState(false);
   const dispatch = useDispatch()
+  const userInfo = useSelector((state) => state.user.userInfo)
 
   const formatFileSize = (bytes) => {
     if (bytes < 1024 * 1024) {
@@ -108,7 +109,7 @@ const UploadPDF = () => {
       const response = await api.post("/chat/create", formData);
 
       if (response.data.success) {
-        const {chat} = response.data.data;
+        const { chat } = response.data.data;
         dispatch(setUpdateChatHistory(chat))
         navigate(`/chat/${chat._id}`);
       } else {
@@ -151,6 +152,12 @@ const UploadPDF = () => {
 
         {/* Upload Dropzone Card */}
         <div className="mt-8 rounded-3xl border border-white/80 bg-white/85 p-5 sm:p-7 shadow-[0_20px_50px_-15px_rgba(99,102,241,0.14)] backdrop-blur-xl">
+          {errorMessage && (
+            <div className="mb-5 flex items-center gap-2.5 rounded-xl border border-rose-200 bg-rose-50/80 px-4 py-3 text-xs sm:text-sm font-medium text-rose-600">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              <span>{errorMessage}</span>
+            </div>
+          )}
           <input
             ref={fileInputRef}
             type="file"
@@ -164,10 +171,10 @@ const UploadPDF = () => {
             onDragLeave={handleDragLeave}
             onDrop={handleDrop}
             className={`group relative flex flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-10 sm:py-14 text-center transition-all duration-200 ${isDragging
-                ? "border-[#6366F1] bg-[#F5F3FF] scale-[1.01] shadow-inner"
-                : selectedFile
-                  ? "border-[#38BDF8]/70 bg-gradient-to-b from-[#F5F3FF]/60 to-sky-50/50"
-                  : "border-[#A78BFA]/50 bg-[#F5F3FF]/40 hover:border-[#6366F1]/70 hover:bg-[#F5F3FF]/75"
+              ? "border-[#6366F1] bg-[#F5F3FF] scale-[1.01] shadow-inner"
+              : selectedFile
+                ? "border-[#38BDF8]/70 bg-gradient-to-b from-[#F5F3FF]/60 to-sky-50/50"
+                : "border-[#A78BFA]/50 bg-[#F5F3FF]/40 hover:border-[#6366F1]/70 hover:bg-[#F5F3FF]/75"
               }`}
           >
             {!selectedFile ? (
@@ -190,7 +197,14 @@ const UploadPDF = () => {
 
                 <button
                   type="button"
-                  onClick={() => fileInputRef.current?.click()}
+                  onClick={() => {
+                    if (userInfo === null) {
+                      setErrorMessage("Please log in to upload a PDF.");
+                      return;
+                    }
+
+                    fileInputRef.current?.click();
+                  }}
                   className="mt-6 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#6366F1] via-[#7C7CF8] to-[#38BDF8] px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-[#6366F1]/25 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-[#6366F1]/30 focus:outline-none focus:ring-4 focus:ring-[#6366F1]/20 cursor-pointer"
                 >
                   <Upload className="h-4 w-4" />
@@ -260,13 +274,7 @@ const UploadPDF = () => {
             )}
           </div>
 
-          {/* Validation Error Banner */}
-          {errorMessage && (
-            <div className="mt-4 flex items-center gap-2.5 rounded-xl border border-rose-200 bg-rose-50/80 px-4 py-2.5 text-xs sm:text-sm font-medium text-rose-600">
-              <AlertCircle className="h-4 w-4 shrink-0" />
-              <span>{errorMessage}</span>
-            </div>
-          )}
+
 
           {/* File Format & Max Size Info */}
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-slate-500">

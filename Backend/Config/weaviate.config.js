@@ -18,3 +18,5 @@ export const weaviateClient = await weaviate.connectToWeaviateCloud(
 console.log("Weaviate Connected Successfully");
 
 
+
+

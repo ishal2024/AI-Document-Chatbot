@@ -3,18 +3,18 @@ import { useDispatch, useSelector } from "react-redux";
 import { useMatch, useNavigate } from "react-router-dom";
 import {
   FileText, X, User, Settings, LogOut, ChevronsUpDown,
-  MoreHorizontal, Pencil, Trash2, AlertCircle, Loader2
+  MoreHorizontal, Pencil, Trash2, AlertCircle, Loader2 , MessageSquareText
 } from "lucide-react";
 import api from "../../axios";
 import { removeChatFromHistory, renameChatInHistory } from "../../Redux/userSlicer";
 
 
 export default function Sidebar({
-  isOpen = false, onClose = () => { }, activeChatId, onSelectChat,
+  isOpen = false, onClose = () => { }
 }) {
   const navigate = useNavigate();
   const match = useMatch("/chat/:chatId");
-  const currentId = match?.params.chatId ?? activeChatId;
+  const currentId = match?.params.chatId
   const userInfo = useSelector(state => state.user.userInfo);
   const chatHistory = useSelector(state => state.user.chatHistory);
   const [account, setAccount] = useState(false);
@@ -48,35 +48,71 @@ export default function Sidebar({
             className="rounded-xl bg-violet-50 p-2 text-slate-600 lg:hidden"><X size={18} /></button>
         </div>
         <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 pb-3">
-          {chatHistory?.map(chat => {
-            const active = currentId === chat._id;
-            return (
-              <li key={chat._id} className={`flex items-center rounded-xl border ${active
-                ? "border-violet-300/40 bg-violet-50 text-indigo-600 shadow-sm"
-                : "border-transparent text-slate-800 hover:bg-violet-50/70"}`}>
-                <button type="button" aria-current={active ? "page" : undefined}
-                  onClick={() => openChat(chat._id)}
-                  className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-xl py-2 pl-3 text-left hover:text-indigo-600">
-                  <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-indigo-50 text-indigo-500">
-                    <FileText size={16} />
-                  </span>
-                  <span className="truncate text-sm font-medium">{chat.title}</span>
-                </button>
-                <button type="button" aria-label={"Options for " + chat.title} aria-haspopup="dialog"
-                  onClick={() => {
-                    setAccount(false);
-                    setSelected(chat);
-                  }}
-                  className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-xl text-slate-500 hover:bg-indigo-100 hover:text-indigo-600">
-                  <MoreHorizontal size={19} />
-                </button>
-              </li>
-            );
-          })}
+          {chatHistory?.length === 0 || !userInfo ? (
+            <li className="flex flex-col items-center justify-center px-4 py-12 text-center">
+              <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-indigo-100 bg-gradient-to-br from-violet-100 to-sky-50 shadow-sm">
+                <MessageSquareText
+                  size={26}
+                  strokeWidth={1.6}
+                  className="text-indigo-500"
+                />
+              </div>
+
+              <h3 className="text-sm font-semibold text-slate-700">
+                No chats yet
+              </h3>
+
+              <p className="mt-1.5 max-w-[190px] text-xs leading-relaxed text-slate-400">
+                Upload a PDF and start your first conversation with AI.
+              </p>
+            </li>
+          ) : (
+            chatHistory?.map(chat => {
+              const active = currentId === chat._id;
+
+              return (
+                <li
+                  key={chat._id}
+                  className={`flex items-center rounded-xl border ${active
+                      ? "border-violet-300/40 bg-violet-50 text-indigo-600 shadow-sm"
+                      : "border-transparent text-slate-800 hover:bg-violet-50/70"
+                    }`}
+                >
+                  <button
+                    type="button"
+                    aria-current={active ? "page" : undefined}
+                    onClick={() => openChat(chat._id)}
+                    className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-xl py-2 pl-3 text-left hover:text-indigo-600"
+                  >
+                    <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-indigo-50 text-indigo-500">
+                      <FileText size={16} />
+                    </span>
+
+                    <span className="truncate text-sm font-medium">
+                      {chat.title}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    aria-label={"Options for " + chat.title}
+                    aria-haspopup="dialog"
+                    onClick={() => {
+                      setAccount(false);
+                      setSelected(chat);
+                    }}
+                    className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-xl text-slate-500 hover:bg-indigo-100 hover:text-indigo-600"
+                  >
+                    <MoreHorizontal size={19} />
+                  </button>
+                </li>
+              );
+            })
+          )}
         </ul>
-        <div className="relative border-t border-violet-200 bg-violet-50/50 p-3">
-          
-          <button type="button"  aria-expanded={account}
+        {userInfo && <div className="relative border-t border-violet-200 bg-violet-50/50 p-3">
+
+          <button type="button" aria-expanded={account}
             className="flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-white">
             <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-full bg-white text-indigo-500 ring-2 ring-violet-300">
               {userInfo?.profilePicture && !imgError
@@ -89,7 +125,7 @@ export default function Sidebar({
             </span>
             <ChevronsUpDown size={16} className="text-slate-400" />
           </button>
-        </div>
+        </div>}
       </aside>
       <dialog ref={drawer} aria-labelledby="chat-options-title"
         onClose={() => setSelected(null)}
@@ -110,6 +146,7 @@ function ChatOptions({ chat, close }) {
   const [isDeleting, setIsDeleting] = useState(false);
   const dispatch = useDispatch();
   const [isRenaming, setIsRenaming] = useState(false);
+  const navigate = useNavigate()
 
   // Rename Chat Function
   const renameChat = async () => {
@@ -192,6 +229,7 @@ function ChatOptions({ chat, close }) {
 
       close();
       dispatch(removeChatFromHistory(chat?._id))
+      navigate('/')
 
     } catch (error) {
       setError(

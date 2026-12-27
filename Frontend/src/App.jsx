@@ -15,10 +15,6 @@ function App() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [activeChatId, setActiveChatId] = useState(null);
 
-  const handleNewChat = () => {
-    setActiveChatId(null);
-  };
-
   return (
     <ProtectedRouter>
       <div className="flex h-[100dvh] w-full flex-col overflow-hidden">
@@ -31,9 +27,6 @@ function App() {
           <Sidebar
             isOpen={isSidebarOpen}
             onClose={() => setIsSidebarOpen(false)}
-            activeChatId={activeChatId}
-            onSelectChat={(id) => setActiveChatId(id)}
-            onNewChat={handleNewChat}
           />
 
           <Outlet />

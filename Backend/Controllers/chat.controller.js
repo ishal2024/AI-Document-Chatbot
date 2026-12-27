@@ -124,7 +124,7 @@ export async function createChatController(req, res) {
       aiResponse,
     );
 
-    return res.status(201).json({
+    return res.status(200).json({
       success: true,
       message: "Chat created successfully.",
       data: {
@@ -330,3 +330,71 @@ export const getChatDetailController = async (req, res) => {
         });
     }
 };
+
+export async function renameChatController(req, res) {
+  try {
+    const { chatId, newName } = req.body || {};
+    const userId = req.userId;
+
+    // Validate chatId
+    if (!chatId || !mongoose.isObjectIdOrHexString(chatId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid or missing chat ID.",
+      });
+    }
+
+    // Validate newName
+    if (typeof newName !== "string" || !newName.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Chat name is required.",
+      });
+    }
+
+    if (newName.trim().length > 100) {
+      return res.status(400).json({
+        success: false,
+        message: "Chat name cannot exceed 100 characters.",
+      });
+    }
+
+    // Find and rename chat
+    const updatedChat = await Chat.findOneAndUpdate(
+      {
+        _id: chatId,
+        userId: userId,
+      },
+      {
+        $set: {
+          title: newName.trim(),
+        },
+      },
+      {
+        new: true,
+        runValidators: true,
+      }
+    );
+
+    if (!updatedChat) {
+      return res.status(404).json({
+        success: false,
+        message: "Chat not found.",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Chat renamed successfully.",
+      chat: updatedChat,
+    });
+
+  } catch (error) {
+    console.error("Rename chat error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error.",
+    });
+  }
+}

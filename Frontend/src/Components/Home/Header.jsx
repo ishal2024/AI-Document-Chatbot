@@ -5,12 +5,12 @@ import { ChevronRight, FileText, Loader2, LogOut, Menu, Settings, Sparkles, User
 import api from "../../axios";
 
 const Header = ({ onOpenSidebar, sidebarOpen = false }) => {
-  const [isAuthenticated, setIsAuthenticated] = useState(true);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [imgError, setImgError] = useState(false);
 
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const navigate = useNavigate();
+
 
   const handleSignOut = async () => {
     if (isLoggingOut) return;
@@ -46,7 +46,7 @@ const Header = ({ onOpenSidebar, sidebarOpen = false }) => {
   return (
     <>
       <header className="relative w-full shrink-0 border-b border-[#A78BFA]/25 bg-gradient-to-r from-[#F5F3FF]/95 via-white/90 to-sky-50/90 backdrop-blur-md">
-        <div className="mx-auto grid grid-cols-[1fr_auto_1fr] lg:flex h-16 sm:h-[72px] max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto grid grid-cols-[auto_1fr_auto] sm:grid-cols-[1fr_auto_1fr] lg:flex h-16 sm:h-[72px] max-w-6xl items-center justify-between gap-2 px-3 sm:px-6 lg:px-8">
           <button type="button" onClick={onOpenSidebar} aria-label="Open chat sidebar"
             aria-expanded={sidebarOpen} aria-controls="chat-sidebar"
             className="grid size-10 place-items-center rounded-xl text-indigo-600 hover:bg-indigo-100 lg:hidden">
@@ -77,21 +77,24 @@ const Header = ({ onOpenSidebar, sidebarOpen = false }) => {
 
           {/* Right: Auth Actions or User Profile Trigger */}
           <div className="flex items-center justify-self-end gap-1 sm:gap-3">
-            {!isAuthenticated ? (
+            {!userInfo ? (
               <>
                 <NavLink
                   to="/login"
                   className={({ isActive }) =>
-                    `inline-flex items-center justify-center rounded-xl border px-1 py-2 sm:px-4 text-xs sm:text-sm font-semibold shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#6366F1]/50 hover:bg-[#F5F3FF] hover:text-[#6366F1] focus:outline-none focus:ring-2 focus:ring-[#6366F1]/30 ${isActive ? "bg-[#F5F3FF] text-indigo-700 border-[#6366F1]/50" : "border-[#A78BFA]/35 bg-white/85 text-[#1E293B]"
+                    `inline-flex items-center justify-center whitespace-nowrap rounded-lg sm:rounded-xl border px-2.5 py-2 sm:px-4 sm:py-2.5 text-xs sm:text-sm font-semibold shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-200 ${isActive
+                      ? "border-indigo-300 bg-indigo-50 text-indigo-700"
+                      : "border-indigo-200/80 bg-white/90 text-indigo-600"
                     }`
                   }
                 >
                   Log in
                 </NavLink>
+
                 <NavLink
                   to="/signup"
                   className={({ isActive }) =>
-                    `inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-[#6366F1] via-[#7C7CF8] to-[#38BDF8] px-1 py-2 sm:px-4.5 text-xs sm:text-sm font-semibold text-white shadow-md shadow-[#6366F1]/25 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-[#6366F1]/35 focus:outline-none focus:ring-2 focus:ring-[#6366F1]/40 ${isActive ? "ring-2 ring-[#6366F1]/40 ring-offset-2" : ""
+                    `inline-flex items-center justify-center whitespace-nowrap rounded-lg sm:rounded-xl bg-gradient-to-r from-[#6366F1] via-[#7C7CF8] to-[#38BDF8] px-3 py-2 sm:px-4.5 sm:py-2.5 text-xs sm:text-sm font-semibold text-white shadow-md shadow-indigo-500/20 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-indigo-500/30 focus:outline-none focus:ring-2 focus:ring-indigo-300 ${isActive ? "ring-2 ring-indigo-300 ring-offset-2" : ""
                     }`
                   }
                 >
@@ -122,16 +125,16 @@ const Header = ({ onOpenSidebar, sidebarOpen = false }) => {
             )}
           </div>
         </div>
-      </header>
+      </header >
 
       {/* Account Drawer Backdrop */}
-      <div
+      < div
         onClick={() => setIsDrawerOpen(false)}
         aria-hidden="true"
-        className={`fixed inset-0 z-40 bg-[#1E293B]/25 backdrop-blur-[2px] transition-opacity duration-300 ${isDrawerOpen
-            ? "opacity-100 pointer-events-auto"
-            : "opacity-0 pointer-events-none"
-          }`}
+      className = {`fixed inset-0 z-40 bg-[#1E293B]/25 backdrop-blur-[2px] transition-opacity duration-300 ${isDrawerOpen
+        ? "opacity-100 pointer-events-auto"
+        : "opacity-0 pointer-events-none"
+        }`}
       />
 
       {/* Slide-Over Account Drawer */}

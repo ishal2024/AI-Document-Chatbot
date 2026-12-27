@@ -7,7 +7,9 @@ import Chat from "../Models/chat.model.js";
 import { saveMessage } from "../Services/saveMessage.service.js";
 
 
+
 export const generateResponseController = async (req, res) => {
+    const MAX_TOKEN_LIMIT = 10000;
     try {
         const { chatId, inputText } = req.body;
 
@@ -18,6 +20,8 @@ export const generateResponseController = async (req, res) => {
                 message: "chatId and inputText are required."
             });
         }
+
+        
 
         // 2. Validate chatId
         if (!mongoose.Types.ObjectId.isValid(chatId)) {
@@ -49,6 +53,14 @@ export const generateResponseController = async (req, res) => {
             return res.status(404).json({
                 success: false,
                 message: "Chat not found."
+            });
+        }
+
+        if (chat.totalTokenUsage >= MAX_TOKEN_LIMIT) {
+            return res.status(429).json({
+                success: false,
+                code: "TOKEN_LIMIT_EXCEEDED",
+                message: "You have reached your daily token limit."
             });
         }
 

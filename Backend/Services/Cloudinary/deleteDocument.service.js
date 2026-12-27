@@ -1,4 +1,6 @@
+import "dotenv/config";
 import cloudinary from "../../Config/cloudinary.config.js";
+
 
 export async function deleteDocument(publicId) {
   try {

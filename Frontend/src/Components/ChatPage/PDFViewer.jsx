@@ -31,14 +31,13 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL(
   import.meta.url
 ).toString();
 
-const SAMPLE_PDF_URL =
-  "https://raw.githubusercontent.com/mozilla/pdf.js/ba2edeae/web/compressed.tracemonkey-pldi-09.pdf";
+
 
 const escapeRegExp = (value) =>
   value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const PDFViewer = ({
-  fileUrl = SAMPLE_PDF_URL,
+  fileUrl,
   fileName = "Research_Paper_Sample.pdf",
 }) => {
   const viewerRef = useRef(null);

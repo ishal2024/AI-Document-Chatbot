@@ -2,6 +2,10 @@ import crypto from "crypto"
 import jwt from "jsonwebtoken"
 import User from "../Models/user.model.js"
 import Chat from "../Models/chat.model.js";
+import mongoose from "mongoose";
+import Message from "../Models/message.model.js";
+import { deleteDocument } from "../Services/Cloudinary/deleteDocument.service.js";
+import { deleteDocumentChunks } from "../Services/Weaviate/deleteDocumentChunks.service.js";
 
 
 const GOOGLE_AUTH_URL =
@@ -148,7 +152,7 @@ export async function getUserInfoController(req, res, next) {
     const chats = await Chat.find({
       userId: req?.userId
     })
-      .select("_id title documentName messageCount")
+      .select("_id title documentName messageCount totalTokenUsage")
       .sort({ createdAt: -1 })
       .lean();
 
@@ -165,16 +169,138 @@ export async function getUserInfoController(req, res, next) {
   }
 }
 
-export async function logoutController(req,res){
+export function logoutController(req, res) {
   res.clearCookie("token", {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
   });
 
-  res.json({ message: "Logged out successfully" });
+  return res.status(200).json({
+    success: true,
+    message: "Logged out successfully",
+  });
 }
 
+
+export async function deleteUserController(req, res) {
+
+  const session = await mongoose.startSession();
+  let transactionStarted = false;
+
+  try {
+
+    const userId = req.userId;
+
+    // STEP 1: Validate userId
+    if (!mongoose.Types.ObjectId.isValid(userId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid user ID."
+      });
+    }
+
+    // STEP 2: Start transaction
+    session.startTransaction();
+    transactionStarted = true;
+
+    // STEP 3: Find user
+    const user = await User.findById(userId).session(session);
+
+    if (!user) {
+      const error = new Error("User not found.");
+      error.statusCode = 404;
+      throw error;
+    }
+
+    // STEP 4: Fetch all chats of the user
+    const chats = await Chat.find({ userId })
+      .select("_id documentPublicId")
+      .session(session);
+
+    // STEP 5: Extract all chat IDs
+    const chatIds = chats.map(chat => chat._id);
+
+    // STEP 6: Delete all messages
+    await Message.deleteMany(
+      { chatId: { $in: chatIds } },
+      { session }
+    );
+
+    // STEP 7: Delete all chats
+    await Chat.deleteMany(
+      { userId },
+      { session }
+    );
+
+    // STEP 8: Delete user
+    await User.deleteOne(
+      { _id: userId },
+      { session }
+    );
+
+    // STEP 9: Delete all Cloudinary documents
+    for (const chat of chats) {
+
+      if (chat.documentPublicId) {
+        await deleteDocument(chat.documentPublicId);
+      }
+
+    }
+
+    // STEP 10: Delete all Weaviate chunks
+    for (const chat of chats) {
+
+      await deleteDocumentChunks(chat._id.toString());
+
+    }
+
+    // STEP 11: Commit transaction
+    await session.commitTransaction();
+    transactionStarted = false;
+
+    // STEP 12: Clear authentication cookie
+    res.clearCookie("token", {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+    });
+
+    // STEP 13: Success response
+    return res.status(200).json({
+      success: true,
+      message: "User account and all associated data deleted successfully."
+    });
+
+  } catch (error) {
+
+    if (transactionStarted && session.inTransaction()) {
+      try {
+
+        await session.abortTransaction();
+
+      } catch (rollbackError) {
+
+        console.error("MongoDB rollback failed:", rollbackError);
+
+      }
+    }
+
+    console.error("Delete user error:", error);
+
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.statusCode
+        ? error.message
+        : "Something went wrong while deleting user."
+    });
+
+  } finally {
+
+    await session.endSession();
+
+  }
+}
 
 
 

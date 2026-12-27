@@ -1,7 +1,7 @@
 import express from 'express'
 import dotenv from 'dotenv'
 dotenv.config()
-import { authGoogleController, getUserInfoController, googleCallbackController, logoutController } from '../Controllers/auth.controller.js'
+import { authGoogleController, deleteUserController, getUserInfoController, googleCallbackController, logoutController } from '../Controllers/auth.controller.js'
 import session from 'express-session'
 import { getUserInfo } from '../Middleware/getUser.middleware.js'
 import { verifyToken } from '../Middleware/verifyToken.middleware.js'
@@ -26,6 +26,8 @@ router.get('/google/callback'  , googleCallbackController)
 router.get("/me", verifyToken , getUserInfo , getUserInfoController);
 
 router.get("/logout", logoutController);
+
+router.delete("/delete/user",verifyToken , deleteUserController);
 
 
 router.use((err, req, res, next) => {

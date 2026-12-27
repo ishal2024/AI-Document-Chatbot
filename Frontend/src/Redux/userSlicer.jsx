@@ -46,6 +46,6 @@ const userSlice = createSlice({
   },
 });
 
-export const { setUserInfo, setChatHistory, clearUserData, setUpdateChatHistory, removeChatFromHistory , renameChatInHistory } = userSlice.actions;
+export const { setUserInfo, setChatHistory, clearUserData, setUpdateChatHistory, removeChatFromHistory, renameChatInHistory } = userSlice.actions;
 
 export default userSlice.reducer;

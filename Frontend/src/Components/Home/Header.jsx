@@ -1,8 +1,9 @@
 import React, { useState } from "react";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { NavLink, useNavigate } from "react-router-dom";
 import { ChevronRight, FileText, Loader2, LogOut, Menu, Settings, Sparkles, User, X } from "lucide-react";
 import api from "../../axios";
+import { clearUserData } from "../../Redux/userSlicer";
 
 const Header = ({ onOpenSidebar, sidebarOpen = false }) => {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -10,7 +11,7 @@ const Header = ({ onOpenSidebar, sidebarOpen = false }) => {
 
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const navigate = useNavigate();
-
+  const dispatch = useDispatch()
 
   const handleSignOut = async () => {
     if (isLoggingOut) return;
@@ -28,7 +29,7 @@ const Header = ({ onOpenSidebar, sidebarOpen = false }) => {
       if (response.data.success === false) {
         return alert(response.data.message || "Logout failed.");
       }
-
+      dispatch(clearUserData())
       navigate("/login", { replace: true });
 
     } catch (error) {

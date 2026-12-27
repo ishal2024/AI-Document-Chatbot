@@ -12,9 +12,10 @@ import {
     Loader2,
 } from "lucide-react";
 import Header from "./Header";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import api from "../../axios";
 import { useNavigate } from "react-router-dom";
+import { clearUserData } from "../../Redux/userSlicer";
 
 
 const Account = () => {
@@ -23,7 +24,7 @@ const Account = () => {
     const [isLoggingOut, setIsLoggingOut] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
     const navigate = useNavigate();
-
+    const dispatch = useDispatch()
     const userInfo = useSelector((state) => state.user.userInfo);
     const chatHistory = useSelector((state) => state.user.chatHistory);
 
@@ -43,7 +44,8 @@ const Account = () => {
             if (response.data.success === false) {
                 return alert(response.data.message || "Logout failed.");
             }
-
+            
+            dispatch(clearUserData())
             navigate("/login", { replace: true });
 
         } catch (error) {
@@ -70,6 +72,7 @@ const Account = () => {
             );
 
             if (response.data.success) {
+                dispatch(clearUserData())
                 navigate("/login", { replace: true });
                 setIsDeleteModalOpen(false)
             } else {

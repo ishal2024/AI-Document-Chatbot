@@ -3,7 +3,8 @@ import { ArrowLeft, FileText, Sparkles } from "lucide-react";
 
 
 export default function Login() {
-  const handleGoogleLogin = () => {
+  const handleGoogleLogin = (e) => {
+    e.preventDefault();
     window.location.href = `${import.meta.env.VITE_BACKEND_URL}/auth/google`;
   };
 

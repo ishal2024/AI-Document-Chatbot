@@ -1,13 +1,9 @@
 import crypto from "node:crypto";
-
-import { generateEmbeddings } from "../textEmbedding.service.js";
 import { weaviateClient , COLLECTION_NAME } from "../../Config/weaviate.config.js";
 
 export async function storeDocumentChunks({chunks,chatId,userId,documentName}) {
   try {
 
-    // 1. Generate embeddings
-    const vectors = await generateEmbeddings(chunks);
 
     // 2. Get collection
     const collection = weaviateClient.collections.use(COLLECTION_NAME);
@@ -24,8 +20,6 @@ export async function storeDocumentChunks({chunks,chatId,userId,documentName}) {
         chunkIndex: index
       },
 
-      // Pass your already generated embedding
-      vectors: vectors[index]
     }));
 
     // 4. Batch insertion

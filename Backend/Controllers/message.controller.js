@@ -1,6 +1,5 @@
 import mongoose from "mongoose";
 import { weaviateClient, COLLECTION_NAME } from "../Config/weaviate.config.js";
-import { generateEmbeddings } from "../Services/textEmbedding.service.js";
 import { generateResponse } from "../Services/generateResponse.service.js";
 import Message from "../Models/message.model.js";
 import Chat from "../Models/chat.model.js";
@@ -21,7 +20,7 @@ export const generateResponseController = async (req, res) => {
             });
         }
 
-        
+
 
         // 2. Validate chatId
         if (!mongoose.Types.ObjectId.isValid(chatId)) {
@@ -76,20 +75,22 @@ export const generateResponseController = async (req, res) => {
             content: message.content
         }));
 
-        // 7. Generate query embedding
-        const queryVector = await generateEmbeddings(inputText.trim());
 
         // 8. Search relevant vectors in Weaviate
         const collection = weaviateClient.collections.get(COLLECTION_NAME);
 
-        const searchResult = await collection.query.nearVector(
-            queryVector[0],
+        const searchResult = await collection.query.nearText(
+            inputText,
             {
+                targetVector: "text2vec_weaviate",
+
                 filters: collection.filter
                     .byProperty("chatId")
                     .equal(chatId.toString()),
 
-                limit: 2
+                limit: 2,
+
+                returnProperties: ["content"]
             }
         );
 

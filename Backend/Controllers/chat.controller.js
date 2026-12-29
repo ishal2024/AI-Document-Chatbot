@@ -98,7 +98,7 @@ export async function createChatController(req, res) {
     }
 
     // STEP 8: Generate summary
-    const context = chunks.slice(0, 5).join("\n\n");
+    const context = chunks.slice(0, 3).join("\n\n");
 
     const aiResponse = await generateResponse(
       "Generate a short summary of this PDF.",

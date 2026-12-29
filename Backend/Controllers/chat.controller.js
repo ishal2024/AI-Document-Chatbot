@@ -2,7 +2,7 @@ import Chat from "../Models/chat.model.js";
 import { deleteDocument } from "../Services/Cloudinary/deleteDocument.service.js";
 import { uploadDocument } from "../Services/Cloudinary/uploadDocument.service.js";
 import { generateResponse } from "../Services/generateResponse.service.js";
-import {extractPdfText} from "../Services/pdfParse.service.js"
+import {extractDocumentText} from "../Services/documentParse.service.js"
 import { deleteDocumentChunks } from "../Services/Weaviate/deleteDocumentChunks.service.js";
 import {splitTextIntoChunks} from "../Services/textSplitter.service.js"
 import { storeDocumentChunks } from "../Services/Weaviate/storeDocumentChunks.service.js";
@@ -29,7 +29,7 @@ export async function createChatController(req, res) {
     }
 
     // STEP 2: Extract PDF text
-    const extractedText = await extractPdfText(req.file.buffer);
+    const extractedText = await extractDocumentText(req.file);
 
     if (!extractedText?.trim()) {
       return res.status(422).json({

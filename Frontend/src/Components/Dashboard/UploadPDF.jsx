@@ -35,15 +35,6 @@ const UploadPDF = () => {
   const handleFileValidation = (file) => {
     if (!file) return;
 
-    const isPdf =
-      file.type === "application/pdf" ||
-      file.name.toLowerCase().endsWith(".pdf");
-
-    if (!isPdf) {
-      setErrorMessage("Please select a valid PDF file.");
-      setSelectedFile(null);
-      return;
-    }
 
     if (file.size > MAX_FILE_SIZE_BYTES) {
       setErrorMessage("File exceeds the maximum limit of 10 MB.");
@@ -161,7 +152,7 @@ const UploadPDF = () => {
           <input
             ref={fileInputRef}
             type="file"
-            accept=".pdf,application/pdf"
+            accept=".pdf,.docx,.txt,.md,.csv,.json"
             onChange={handleFileChange}
             className="hidden"
           />

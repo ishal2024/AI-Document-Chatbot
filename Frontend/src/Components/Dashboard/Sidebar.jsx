@@ -3,7 +3,8 @@ import { useDispatch, useSelector } from "react-redux";
 import { useMatch, useNavigate } from "react-router-dom";
 import {
   FileText, X, User, Settings, LogOut, ChevronsUpDown,
-  MoreHorizontal, Pencil, Trash2, AlertCircle, Loader2, MessageSquareText
+  MoreHorizontal, Pencil, Trash2, AlertCircle, Loader2, MessageSquareText,
+  SquarePen
 } from "lucide-react";
 import api from "../../axios";
 import { removeChatFromHistory, renameChatInHistory } from "../../Redux/userSlicer";

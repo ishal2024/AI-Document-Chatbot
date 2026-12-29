@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import { FileText, MessageSquare, GripVertical } from "lucide-react";
-import PDFViewer from "./PDFViewer";
 import Chat from "./Chat";
 import api from "../../axios";
 import { useParams } from "react-router-dom";
+import DocumentViewer from "./DocumentViewer/DocumentViewer";
 
 const ChatPage = () => {
   const containerRef = useRef(null);
@@ -141,7 +141,7 @@ const ChatPage = () => {
         className={`min-h-0 min-w-0 flex-1 lg:flex-none overflow-hidden ${activeTab === "pdf" ? "flex" : "hidden lg:flex"
           }`}
       >
-        <PDFViewer fileUrl={chat?.documentUrl} fileName={chat?.documentName} />
+        <DocumentViewer fileUrl={chat?.documentUrl} fileName={chat?.documentName} />
       </div>
 
       {/* Desktop Draggable Resizer Divider */}

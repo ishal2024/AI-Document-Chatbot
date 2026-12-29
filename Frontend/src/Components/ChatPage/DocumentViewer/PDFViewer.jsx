@@ -38,7 +38,7 @@ const escapeRegExp = (value) =>
 
 const PDFViewer = ({
   fileUrl,
-  fileName = "Research_Paper_Sample.pdf",
+  fileName = "Untitled.pdf",
 }) => {
   const viewerRef = useRef(null);
   const viewportRef = useRef(null);

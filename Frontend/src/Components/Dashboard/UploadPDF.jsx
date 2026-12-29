@@ -133,10 +133,10 @@ const UploadPDF = () => {
           </div>
 
           <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-[#1E293B]">
-            Chat with your PDF
+            Chat with your Document
           </h1>
           <p className="mx-auto mt-3 max-w-lg text-sm sm:text-base leading-relaxed text-slate-600">
-            Upload a PDF document to summarize key points, extract insights, and
+            Upload a document to summarize key points, extract insights, and
             ask questions with instant AI answers.
           </p>
         </div>
@@ -199,7 +199,7 @@ const UploadPDF = () => {
                   className="mt-6 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#6366F1] via-[#7C7CF8] to-[#38BDF8] px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-[#6366F1]/25 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-[#6366F1]/30 focus:outline-none focus:ring-4 focus:ring-[#6366F1]/20 cursor-pointer"
                 >
                   <Upload className="h-4 w-4" />
-                  <span>Upload PDF</span>
+                  <span>Upload Document</span>
                 </button>
               </>
             ) : (
@@ -219,7 +219,7 @@ const UploadPDF = () => {
                         {selectedFile.name}
                       </p>
                       <p className="text-xs text-slate-500">
-                        {formatFileSize(selectedFile.size)} • PDF Document
+                        {formatFileSize(selectedFile.size)} 
                       </p>
                     </div>
                   </div>
@@ -271,7 +271,7 @@ const UploadPDF = () => {
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-slate-500">
             <span className="inline-flex items-center gap-1.5">
               <FileText className="h-3.5 w-3.5 text-[#6366F1]" />
-              Supported format: <strong className="font-semibold text-[#1E293B]">PDF</strong>
+              Supported formats: <strong className="font-semibold text-[#1E293B]">PDF, DOCX, TXT, MD, CSV, JSON</strong>
             </span>
             <span>
               Maximum file size: <strong className="font-semibold text-[#1E293B]">10 MB</strong>

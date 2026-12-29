@@ -3,7 +3,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { useMatch, useNavigate } from "react-router-dom";
 import {
   FileText, X, User, Settings, LogOut, ChevronsUpDown,
-  MoreHorizontal, Pencil, Trash2, AlertCircle, Loader2 , MessageSquareText
+  MoreHorizontal, Pencil, Trash2, AlertCircle, Loader2, MessageSquareText
 } from "lucide-react";
 import api from "../../axios";
 import { removeChatFromHistory, renameChatInHistory } from "../../Redux/userSlicer";
@@ -42,8 +42,21 @@ export default function Sidebar({
         className="fixed inset-0 z-40 bg-slate-800/30 backdrop-blur-sm lg:hidden" />}
       <aside id="chat-sidebar" aria-label="Chat history and navigation"
         className={`fixed inset-y-0 left-0 z-50 flex h-[100dvh] w-72 max-w-[90vw] shrink-0 flex-col border-r border-violet-300/25 bg-white/95 shadow-xl backdrop-blur-xl transition-transform duration-300 lg:static lg:visible lg:z-auto lg:h-full lg:translate-x-0 lg:shadow-none ${isOpen ? "translate-x-0" : "invisible -translate-x-full"}`}>
+          <div className="px-4 pt-4 pb-2">
+            <button
+              type="button"
+              onClick={() => {
+                closeSidebar();
+                navigate("/");
+              }}
+              className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#6366F1] via-[#7C7CF8] to-[#38BDF8] px-4 py-3 text-sm font-semibold text-white shadow-md shadow-indigo-500/20 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.98]"
+            >
+              <SquarePen size={18} strokeWidth={2} />
+              <span>New Chat</span>
+            </button>
+          </div>
         <div className="flex items-center justify-between px-5 pb-2 pt-4">
-          <h2 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Recent PDFs</h2>
+          <h2 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Recent Chats</h2>
           <button type="button" onClick={closeSidebar} aria-label="Close sidebar"
             className="rounded-xl bg-violet-50 p-2 text-slate-600 lg:hidden"><X size={18} /></button>
         </div>
@@ -74,8 +87,8 @@ export default function Sidebar({
                 <li
                   key={chat._id}
                   className={`flex items-center rounded-xl border ${active
-                      ? "border-violet-300/40 bg-violet-50 text-indigo-600 shadow-sm"
-                      : "border-transparent text-slate-800 hover:bg-violet-50/70"
+                    ? "border-violet-300/40 bg-violet-50 text-indigo-600 shadow-sm"
+                    : "border-transparent text-slate-800 hover:bg-violet-50/70"
                     }`}
                 >
                   <button

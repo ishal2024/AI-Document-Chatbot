@@ -143,8 +143,7 @@ const ChatPage = () => {
         className={`min-h-0 min-w-0 flex-1 lg:flex-none overflow-hidden ${activeTab === "pdf" ? "flex" : "hidden lg:flex"
           }`}
       >
-        <DocumentViewer fileUrl={chat?.documentUrl} fileName={chat?.documentName} currentPage={currentPage}
-  setCurrentPage={setCurrentPage} />
+        <DocumentViewer fileUrl={chat?.documentUrl} fileName={chat?.documentName} currentPage={currentPage} setCurrentPage={setCurrentPage} />
       </div>
 
       {/* Desktop Draggable Resizer Divider */}

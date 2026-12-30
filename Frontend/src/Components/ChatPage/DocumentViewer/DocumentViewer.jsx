@@ -2,14 +2,14 @@ import PDFViewer from "./PDFViewer";
 import TextViewer from "./TextViewer";
 import DocxViewer from "./DocxViewer";
 
-const DocumentViewer = ({ fileUrl, fileName }) => {
+const DocumentViewer = ({ fileUrl, fileName , currentPage, setCurrentPage }) => {
 
   const extension = fileName?.split(".").pop()?.toLowerCase();
 
   switch (extension) {
 
     case "pdf":
-      return <PDFViewer fileUrl={fileUrl} fileName={fileName} />;
+      return <PDFViewer fileUrl={fileUrl} fileName={fileName} currentPage={currentPage} setCurrentPage={setCurrentPage} />;
 
     case "docx":
       return <DocxViewer fileUrl={fileUrl} fileName={fileName} />;

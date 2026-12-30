@@ -428,6 +428,7 @@ const Chat = ({ chatHistory, chatId, totalTokenUsage = 0 , setCurrentPage , setA
   const [messages, setMessages] = useState([]);
   const [error, setError] = useState(null);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [animatedMessageId, setAnimatedMessageId] = useState(null);
 
   useEffect(() => {
     setMessages(chatHistory ?? []);
@@ -506,7 +507,7 @@ const Chat = ({ chatHistory, chatId, totalTokenUsage = 0 , setCurrentPage , setA
                 ) : (
                   <Reply
                     content={msg.content}
-                    animate={true}
+                    animate={animatedMessageId === msg._id}
                     setCurrentPage={setCurrentPage}
                     setActiveTab={setActiveTab}
                   />
@@ -542,6 +543,7 @@ const Chat = ({ chatHistory, chatId, totalTokenUsage = 0 , setCurrentPage , setA
         setMessages={setMessages}
         isGenerating={isGenerating}
         setIsGenerating={setIsGenerating}
+        setAnimatedMessageId={setAnimatedMessageId}
         error={error}
         setError={setError}
       />

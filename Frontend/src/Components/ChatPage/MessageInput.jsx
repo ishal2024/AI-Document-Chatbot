@@ -6,6 +6,7 @@ const MessageInput = ({ chatId,
   setMessages,
   isGenerating,
   setIsGenerating,
+  setAnimatedMessageId,
   totalTokenUsage,
   setError }) => {
   const [value, setValue] = useState("");
@@ -87,6 +88,7 @@ const MessageInput = ({ chatId,
         const newMessage = response.data.data.message.messages[1];
 
         setMessages((prev) => [...prev, newMessage]);
+        setAnimatedMessageId(newMessage?._id)
       } else {
         handleError(
           response.status,

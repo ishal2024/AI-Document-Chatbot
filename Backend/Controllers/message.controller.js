@@ -88,20 +88,24 @@ export const generateResponseController = async (req, res) => {
                     .byProperty("chatId")
                     .equal(chatId.toString()),
 
-                limit: 2,
+                limit: 4,
 
-                returnProperties: ["content"]
+                returnProperties: ["content", "pageNumber"]
             }
         );
 
         // 9. Extract relevant context
         const results = searchResult.objects.map((obj) => {
-            return obj.properties.content;
+            return obj.properties;
         });
 
-        const context = results.join(
-            "\n---------- Next Line ------------\n"
-        );
+        const context = searchResult.objects
+            .map((obj) => {
+                const { content, pageNumber } = obj.properties;
+
+                return `[Page ${pageNumber}]\n${content}`;
+            })
+            .join("\n\n---\n\n");
 
         // 10. Generate AI response
         const aiResult = await generateResponse(

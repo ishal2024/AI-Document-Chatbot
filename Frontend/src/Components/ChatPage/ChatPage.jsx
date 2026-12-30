@@ -13,6 +13,8 @@ const ChatPage = () => {
   const [isDesktop, setIsDesktop] = useState(() =>
     typeof window !== "undefined" ? window.innerWidth >= 1024 : true
   );
+  // To enable page citation
+  const [currentPage, setCurrentPage] = useState(1);
 
   // Sync desktop breakpoint for split-pane sizing
   useEffect(() => {
@@ -141,7 +143,8 @@ const ChatPage = () => {
         className={`min-h-0 min-w-0 flex-1 lg:flex-none overflow-hidden ${activeTab === "pdf" ? "flex" : "hidden lg:flex"
           }`}
       >
-        <DocumentViewer fileUrl={chat?.documentUrl} fileName={chat?.documentName} />
+        <DocumentViewer fileUrl={chat?.documentUrl} fileName={chat?.documentName} currentPage={currentPage}
+  setCurrentPage={setCurrentPage} />
       </div>
 
       {/* Desktop Draggable Resizer Divider */}
@@ -165,7 +168,7 @@ const ChatPage = () => {
         className={`min-h-0 min-w-0 flex-1 overflow-hidden ${activeTab === "chat" ? "flex" : "hidden lg:flex"
           }`}
       >
-        <Chat chatHistory={messages} chatId={chat?._id} totalTokenUsage={chat?.totalTokenUsage} />
+        <Chat chatHistory={messages} chatId={chat?._id} totalTokenUsage={chat?.totalTokenUsage} setCurrentPage={setCurrentPage} setActiveTab={setActiveTab} />
       </div>
     </div>
   );

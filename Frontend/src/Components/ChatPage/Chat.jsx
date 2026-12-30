@@ -1,6 +1,9 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { AlertCircle, Bot, Copy, Sparkles, User, Volume2 } from "lucide-react";
+import { AlertCircle, Bot, Copy, Sparkles, User, Check, Square, FileText, Volume2 } from "lucide-react";
 import MessageInput from "./MessageInput";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+
 
 const TOKEN_LIMIT = 10000;
 
@@ -31,53 +34,385 @@ function TokenBalance({ used }) {
   );
 }
 
-function Reply({ content, animate }) {
-  const [visible, setVisible] = useState(animate ? 0 : content.length);
+
+function Reply({ content = "", animate , setCurrentPage , setActiveTab }) {
+  const [visible, setVisible] = useState(
+    animate ? 0 : content.length
+  );
+
+  const [copied, setCopied] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+
+  const responseRef = useRef(null);
+  const copyTimer = useRef(null);
 
   useEffect(() => {
-    if (!animate) return;
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+    if (
+      !animate ||
+      window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches
+    ) {
       setVisible(content.length);
       return;
     }
-    // Reveal words in small batches so long answers finish within a few seconds.
+
+    setVisible(0);
+
     const parts = content.match(/\s+|\S+\s*/gu) ?? [];
     const batch = Math.max(1, Math.ceil(parts.length / 150));
+
     let index = 0;
     let length = 0;
+
     const timer = setInterval(() => {
       for (let i = 0; i < batch && index < parts.length; i++) {
         length += parts[index++].length;
       }
+
       setVisible(length);
-      if (index >= parts.length) clearInterval(timer);
+
+      if (index >= parts.length) {
+        clearInterval(timer);
+      }
     }, 32);
+
     return () => clearInterval(timer);
   }, [animate, content]);
 
+  useEffect(() => {
+    return () => clearTimeout(copyTimer.current);
+  }, []);
+
   const typing = animate && visible < content.length;
 
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(content);
+
+      setCopied(true);
+
+      clearTimeout(copyTimer.current);
+
+      copyTimer.current = setTimeout(() => {
+        setCopied(false);
+      }, 2000);
+    } catch (error) {
+      console.error("Copy failed:", error);
+    }
+  };
+
+  const handleReadAloud = () => {
+    if (!("speechSynthesis" in window)) return;
+
+    window.speechSynthesis.cancel();
+
+    if (speaking) {
+      setSpeaking(false);
+      return;
+    }
+
+    const text = responseRef.current?.innerText || content;
+
+    const speech = new SpeechSynthesisUtterance(text);
+
+    speech.rate = 1;
+
+    speech.onend = () => setSpeaking(false);
+    speech.onerror = () => setSpeaking(false);
+
+    setSpeaking(true);
+
+    window.speechSynthesis.speak(speech);
+  };
+
   return (
-    <div className="min-w-0 max-w-[88%]">
-      <div className="whitespace-pre-wrap rounded-2xl rounded-tl-md border border-violet-100 bg-white px-4 py-3 text-[15px] font-medium leading-7 text-slate-800 shadow-sm [overflow-wrap:anywhere]">
-        {typing ? content.slice(0, visible) : content}
-        {typing && <span aria-hidden="true" className="ml-0.5 inline-block h-4 w-0.5 animate-pulse bg-indigo-500 align-middle" />}
+    <div className="min-w-0 max-w-[95%] sm:max-w-[88%]">
+      <div
+        className="rounded-2xl rounded-tl-md border border-violet-100
+        bg-white px-4 py-3.5 sm:px-5 sm:py-4 text-[15px]
+        leading-7 text-slate-700 shadow-sm
+        [overflow-wrap:anywhere]"
+      >
+        <div
+          ref={responseRef}
+          className="[&>*:first-child]:mt-0 [&>*:last-child]:mb-0"
+        >
+          <ReactMarkdown
+            remarkPlugins={[remarkGfm]}
+            components={{
+              // Main heading
+              h1: ({ children }) => (
+                <h1 className="mt-6 mb-3 text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+                  {children}
+                </h1>
+              ),
+
+              // Section heading
+              h2: ({ children }) => (
+                <h2 className="mt-6 mb-3 text-lg sm:text-xl font-bold tracking-tight text-slate-900">
+                  {children}
+                </h2>
+              ),
+
+              // Subheading
+              h3: ({ children }) => (
+                <h3 className="mt-5 mb-2 text-base sm:text-lg font-semibold text-slate-900">
+                  {children}
+                </h3>
+              ),
+
+              h4: ({ children }) => (
+                <h4 className="mt-4 mb-2 text-[15px] font-semibold text-slate-800">
+                  {children}
+                </h4>
+              ),
+
+              // Paragraph
+              p: ({ children }) => (
+                <p className="mb-3 leading-7 text-slate-700">
+                  {children}
+                </p>
+              ),
+
+              // Bold text
+              strong: ({ children }) => (
+                <strong className="font-semibold text-slate-900">
+                  {children}
+                </strong>
+              ),
+
+              // Italic text
+              em: ({ children }) => (
+                <em className="italic text-slate-700">
+                  {children}
+                </em>
+              ),
+
+              // Unordered list
+              ul: ({ children }) => (
+                <ul
+                  className="my-3 list-disc space-y-1.5 pl-5
+                  marker:text-indigo-500
+                  [&_ul]:my-1.5 [&_ol]:my-1.5"
+                >
+                  {children}
+                </ul>
+              ),
+
+              // Ordered list
+              ol: ({ children, start }) => (
+                <ol
+                  start={start}
+                  className="my-3 list-decimal space-y-2 pl-6
+                  marker:font-semibold marker:text-indigo-600"
+                >
+                  {children}
+                </ol>
+              ),
+
+              // List item
+              li: ({ children }) => (
+                <li className="pl-1 leading-7 text-slate-700 [&>p]:mb-1">
+                  {children}
+                </li>
+              ),
+
+              // Horizontal divider
+              hr: () => (
+                <hr className="my-5 border-0 border-t border-slate-200" />
+              ),
+
+              // Blockquote
+              blockquote: ({ children }) => (
+                <blockquote
+                  className="my-4 rounded-r-xl border-l-4
+                  border-indigo-400 bg-indigo-50/70
+                  px-4 py-3 text-slate-700
+                  [&>p]:mb-0"
+                >
+                  {children}
+                </blockquote>
+              ),
+
+              // Code block
+              pre: ({ children }) => (
+                <pre
+                  className="my-4 max-w-full overflow-x-auto
+                  rounded-xl bg-[#1E293B] px-4 py-4
+                  text-[13px] leading-6 text-slate-100
+                  shadow-sm whitespace-pre
+                  [&_code]:bg-transparent
+                  [&_code]:p-0
+                  [&_code]:text-inherit
+                  [&_code]:border-0"
+                >
+                  {children}
+                </pre>
+              ),
+
+              // Inline code
+              code: ({ children, className }) => (
+                <code
+                  className={`rounded-md border border-indigo-100
+                  bg-indigo-50 px-1.5 py-0.5 font-mono
+                  text-[13px] text-indigo-700 ${className || ""}`}
+                >
+                  {children}
+                </code>
+              ),
+
+              // Responsive table
+              table: ({ children }) => (
+                <div
+                  className="my-4 max-w-full overflow-x-auto
+                  rounded-xl border border-slate-200"
+                >
+                  <table className="w-full border-collapse text-left text-sm">
+                    {children}
+                  </table>
+                </div>
+              ),
+
+              thead: ({ children }) => (
+                <thead className="bg-indigo-50">
+                  {children}
+                </thead>
+              ),
+
+              tbody: ({ children }) => (
+                <tbody className="divide-y divide-slate-100">
+                  {children}
+                </tbody>
+              ),
+
+              tr: ({ children }) => (
+                <tr className="transition-colors hover:bg-indigo-50/40">
+                  {children}
+                </tr>
+              ),
+
+              th: ({ children }) => (
+                <th
+                  className="border-b border-indigo-100
+                  px-4 py-3 font-semibold text-indigo-900
+                  whitespace-nowrap"
+                >
+                  {children}
+                </th>
+              ),
+
+              td: ({ children }) => (
+                <td className="min-w-28 px-4 py-3 align-top text-slate-700">
+                  {children}
+                </td>
+              ),
+
+              // Page citations
+              a: ({ href, children }) => {
+                const match = href?.match(/^#page-(\d+)$/);
+
+                if (match && Number(match[1]) > 0) {
+                  const pageNumber = Number(match[1]);
+
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCurrentPage(pageNumber)
+                        setActiveTab("pdf")
+                      }}
+                      title={`Go to page ${pageNumber}`}
+                      className="mx-0.5 inline-flex items-center
+                      gap-1 rounded-md border border-indigo-200/70
+                      bg-indigo-50 px-2 py-0.5 align-middle
+                      text-xs font-semibold text-indigo-600
+                      transition-all duration-200
+                      enabled:cursor-pointer
+                      enabled:hover:border-indigo-300
+                      enabled:hover:bg-indigo-100
+                      enabled:hover:text-indigo-700"
+                    >
+                      <FileText className="h-3 w-3" />
+
+                      Page {pageNumber}
+                    </button>
+                  );
+                }
+
+                return <span>{children}</span>;
+              },
+
+              // Prevent external image loading
+              img: () => null,
+            }}
+          >
+            {typing ? content.slice(0, visible) : content}
+          </ReactMarkdown>
+        </div>
+
+        {/* Typing indicator */}
+        {typing && (
+          <span
+            aria-hidden="true"
+            className="ml-0.5 inline-block h-4 w-0.5
+            animate-pulse rounded-full bg-indigo-500 align-middle"
+          />
+        )}
       </div>
+
+      {/* Response actions */}
       {!typing && (
         <div className="mt-1.5 flex items-center gap-1 pl-1">
-          <button type="button" title="Copy response" aria-label="Copy response"
-            className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-500 hover:bg-violet-50 hover:text-indigo-600">
-            <Copy className="h-3.5 w-3.5" /> Copy
+          <button
+            type="button"
+            onClick={handleCopy}
+            title="Copy response"
+            aria-label="Copy response"
+            className="inline-flex cursor-pointer items-center
+            gap-1 rounded-lg px-2 py-1 text-xs font-medium
+            text-slate-500 transition-colors
+            hover:bg-violet-50 hover:text-indigo-600"
+          >
+            {copied ? (
+              <>
+                <Check className="h-3.5 w-3.5 text-emerald-500" />
+                Copied
+              </>
+            ) : (
+              <>
+                <Copy className="h-3.5 w-3.5" />
+                Copy
+              </>
+            )}
           </button>
-          <button type="button" title="Read aloud" aria-label="Read aloud"
-            className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-500 hover:bg-violet-50 hover:text-indigo-600">
-            <Volume2 className="h-3.5 w-3.5" /> Read aloud
+
+          <button
+            type="button"
+            onClick={handleReadAloud}
+            title={speaking ? "Stop reading" : "Read aloud"}
+            aria-label={speaking ? "Stop reading" : "Read aloud"}
+            className="inline-flex cursor-pointer items-center
+            gap-1 rounded-lg px-2 py-1 text-xs font-medium
+            text-slate-500 transition-colors
+            hover:bg-violet-50 hover:text-indigo-600"
+          >
+            {speaking ? (
+              <>
+                <Square className="h-3.5 w-3.5" />
+                Stop
+              </>
+            ) : (
+              <>
+                <Volume2 className="h-3.5 w-3.5" />
+                Read aloud
+              </>
+            )}
           </button>
         </div>
       )}
     </div>
   );
 }
+
 
 function ErrorNotice({ children }) {
   return (
@@ -89,7 +424,7 @@ function ErrorNotice({ children }) {
 }
 
 // totalTokenUsage is the saved usage for the supplied chatHistory snapshot.
-const Chat = ({ chatHistory, chatId, totalTokenUsage = 0 }) => {
+const Chat = ({ chatHistory, chatId, totalTokenUsage = 0 , setCurrentPage , setActiveTab }) => {
   const [messages, setMessages] = useState([]);
   const [error, setError] = useState(null);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -169,8 +504,12 @@ const Chat = ({ chatHistory, chatId, totalTokenUsage = 0 }) => {
                 {msg.isError ? (
                   <ErrorNotice>{msg.content}</ErrorNotice>
                 ) : (
-                  <Reply content={msg.content ?? ""}
-                    animate={index >= historyLength && index === messages.length - 1} />
+                  <Reply
+                    content={msg.content}
+                    animate={true}
+                    setCurrentPage={setCurrentPage}
+                    setActiveTab={setActiveTab}
+                  />
                 )}
               </div>
             );

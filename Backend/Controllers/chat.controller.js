@@ -2,9 +2,9 @@ import Chat from "../Models/chat.model.js";
 import { deleteDocument } from "../Services/Cloudinary/deleteDocument.service.js";
 import { uploadDocument } from "../Services/Cloudinary/uploadDocument.service.js";
 import { generateResponse } from "../Services/generateResponse.service.js";
-import {extractDocumentText} from "../Services/documentParse.service.js"
+import { extractDocumentText } from "../Services/documentParse.service.js"
 import { deleteDocumentChunks } from "../Services/Weaviate/deleteDocumentChunks.service.js";
-import {splitTextIntoChunks} from "../Services/textSplitter.service.js"
+import { splitTextIntoChunks } from "../Services/textSplitter.service.js"
 import { storeDocumentChunks } from "../Services/Weaviate/storeDocumentChunks.service.js";
 import Message from "../Models/message.model.js";
 import mongoose from "mongoose";
@@ -29,9 +29,9 @@ export async function createChatController(req, res) {
     }
 
     // STEP 2: Extract PDF text
-    const extractedText = await extractDocumentText(req.file);
+    const extractedPages = await extractDocumentText(req.file);
 
-    if (!extractedText?.trim()) {
+    if (!extractedPages.length) {
       return res.status(422).json({
         success: false,
         message: "The uploaded PDF contains no readable text."
@@ -39,7 +39,18 @@ export async function createChatController(req, res) {
     }
 
     // STEP 3: Split text into chunks
-    const chunks = await splitTextIntoChunks(extractedText);
+    const chunks = [];
+
+    for (const page of extractedPages) {
+      const pageChunks = await splitTextIntoChunks(page.text);
+
+      for (const content of pageChunks) {
+        chunks.push({
+          content,
+          pageNumber: page.pageNumber,
+        });
+      }
+    }
 
     if (!chunks?.length) {
       return res.status(422).json({
@@ -69,7 +80,7 @@ export async function createChatController(req, res) {
       const error = new Error("Unable to upload PDF. Please try again.");
       error.statusCode = 502;
       throw error;
-     
+
     }
 
     uploadedPublicId = uploadFileResult.file.public_id;
@@ -98,7 +109,12 @@ export async function createChatController(req, res) {
     }
 
     // STEP 8: Generate summary
-    const context = chunks.slice(0, 3).join("\n\n");
+    const maxCharacters = 4000;
+    const charactersPerChunk = Math.floor(maxCharacters / chunks.length);
+
+    const context = chunks
+      .map((chunk) => chunk.content.slice(0, charactersPerChunk))
+      .join("\n\n");
 
     const aiResponse = await generateResponse(
       "Generate a short summary of this PDF.",
@@ -106,14 +122,14 @@ export async function createChatController(req, res) {
       []
     );
 
-    if (!aiResponse) {    
+    if (!aiResponse) {
       const error = new Error("Unable to generate PDF summary. Please try again.");
       error.statusCode = 502;
       throw error;
     }
 
     // STEP 9: Save initial message
-    
+
     // STEP 10: Commit transaction
     await session.commitTransaction();
     transactionStarted = false;
@@ -136,45 +152,45 @@ export async function createChatController(req, res) {
 
   } catch (error) {
 
-  // MongoDB rollback
-  if (transactionStarted && session.inTransaction()) {
-    try {
-      await session.abortTransaction();
-    } catch (rollbackError) {
-      console.error("MongoDB rollback failed:", rollbackError);
+    // MongoDB rollback
+    if (transactionStarted && session.inTransaction()) {
+      try {
+        await session.abortTransaction();
+      } catch (rollbackError) {
+        console.error("MongoDB rollback failed:", rollbackError);
+      }
     }
-  }
 
-  // Cloudinary cleanup
-  if (uploadedPublicId) {
-    try {
-      await deleteDocument(uploadedPublicId);
-    } catch (cleanupError) {
-      console.error("Cloudinary cleanup failed:", cleanupError);
+    // Cloudinary cleanup
+    if (uploadedPublicId) {
+      try {
+        await deleteDocument(uploadedPublicId);
+      } catch (cleanupError) {
+        console.error("Cloudinary cleanup failed:", cleanupError);
+      }
     }
-  }
 
-  // Qdrant cleanup
-  if (qdrantChatId) {
-    try {
-      await deleteDocumentChunks(qdrantChatId);
-    } catch (cleanupError) {
-      console.error("Qdrant cleanup failed:", cleanupError);
+    // Qdrant cleanup
+    if (qdrantChatId) {
+      try {
+        await deleteDocumentChunks(qdrantChatId);
+      } catch (cleanupError) {
+        console.error("Qdrant cleanup failed:", cleanupError);
+      }
     }
+
+    console.error(error);
+
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.statusCode
+        ? error.message
+        : "Something went wrong while creating your chat."
+    });
+
+  } finally {
+    await session.endSession();
   }
-
-  console.error(error);
-
-  return res.status(error.statusCode || 500).json({
-    success: false,
-    message: error.statusCode
-      ? error.message
-      : "Something went wrong while creating your chat."
-  });
-
-} finally {
-  await session.endSession();
-}
 }
 
 
@@ -277,58 +293,58 @@ export async function deleteChatController(req, res) {
 
 
 export const getChatDetailController = async (req, res) => {
-    try {
-        const { chatId } = req.params;
+  try {
+    const { chatId } = req.params;
 
-        // 1. Validate chatId
-        if (!mongoose.Types.ObjectId.isValid(chatId)) {
-            return res.status(400).json({
-                success: false,
-                message: "Invalid chatId."
-            });
-        }
-
-        console.log("Hello world")
-
-        // 2. Fetch chat details
-        const chat = await Chat.findOne({
-            _id: chatId,
-            userId: req.userId
-        }).lean();
-
-        console.log("User id " , req?.userId)
-        console.log("Chat id " , chatId)
-
-        if (!chat) {
-            return res.status(404).json({
-                success: false,
-                message: "Chat not found."
-            });
-        }
-
-        // 3. Fetch all messages belonging to the chat
-        const messages = await Message.find({ chatId })
-            .sort({ createdAt: 1, _id: 1 })
-            .lean();
-
-        // 4. Send response
-        return res.status(200).json({
-            success: true,
-            message: "Chat details fetched successfully.",
-            data: {
-                chat,
-                messages
-            }
-        });
-
-    } catch (error) {
-        console.error("Get chat details error:", error);
-
-        return res.status(500).json({
-            success: false,
-            message: "Failed to fetch chat details."
-        });
+    // 1. Validate chatId
+    if (!mongoose.Types.ObjectId.isValid(chatId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid chatId."
+      });
     }
+
+    console.log("Hello world")
+
+    // 2. Fetch chat details
+    const chat = await Chat.findOne({
+      _id: chatId,
+      userId: req.userId
+    }).lean();
+
+    console.log("User id ", req?.userId)
+    console.log("Chat id ", chatId)
+
+    if (!chat) {
+      return res.status(404).json({
+        success: false,
+        message: "Chat not found."
+      });
+    }
+
+    // 3. Fetch all messages belonging to the chat
+    const messages = await Message.find({ chatId })
+      .sort({ createdAt: 1, _id: 1 })
+      .lean();
+
+    // 4. Send response
+    return res.status(200).json({
+      success: true,
+      message: "Chat details fetched successfully.",
+      data: {
+        chat,
+        messages
+      }
+    });
+
+  } catch (error) {
+    console.error("Get chat details error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch chat details."
+    });
+  }
 };
 
 export async function renameChatController(req, res) {

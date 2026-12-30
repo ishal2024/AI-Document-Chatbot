@@ -1,5 +1,6 @@
 import { PDFParse } from "pdf-parse";
 import mammoth from "mammoth";
+import { extractPdfText } from "./PdfServices/extractPdfText.js";
 
 export async function extractDocumentText(file) {
 
@@ -9,14 +10,7 @@ export async function extractDocumentText(file) {
 
         // PDF
         case "application/pdf": {
-            const parser = new PDFParse({ data: buffer });
-
-            try {
-                const result = await parser.getText();
-                return result.text;
-            } finally {
-                await parser.destroy();
-            }
+           return await extractPdfText(buffer)
         }
 
         // TXT, Markdown, CSV, JSON

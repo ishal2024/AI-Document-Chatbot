@@ -13,7 +13,8 @@ export async function storeDocumentChunks({chunks,chatId,userId,documentName}) {
       id: crypto.randomUUID(),
 
       properties: {
-        content: chunk,
+        content: chunk.content,
+        pageNumber : chunk.pageNumber,
         chatId: chatId.toString(),
         userId: userId.toString(),
         documentName,

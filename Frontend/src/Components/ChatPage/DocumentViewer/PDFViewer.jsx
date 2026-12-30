@@ -39,13 +39,14 @@ const escapeRegExp = (value) =>
 const PDFViewer = ({
   fileUrl,
   fileName = "Untitled.pdf",
+  currentPage,
+  setCurrentPage
 }) => {
   const viewerRef = useRef(null);
   const viewportRef = useRef(null);
   const overflowRef = useRef(null);
 
   const [numPages, setNumPages] = useState(0);
-  const [currentPage, setCurrentPage] = useState(1);
   const [pageInput, setPageInput] = useState("1");
   const [zoom, setZoom] = useState(1);
   const [fitMode, setFitMode] = useState("width"); // "width" | "page" | "custom"
@@ -188,6 +189,14 @@ const PDFViewer = ({
       setCurrentPage(searchMatches[0].pageNumber);
     }
   }, [searchMatches]);
+
+  useEffect(() => {
+  viewportRef.current?.scrollTo({
+    top: 0,
+    left: 0,
+    behavior: "smooth"
+  });
+}, [currentPage]);
 
   const handleStepMatch = (direction) => {
     if (searchMatches.length === 0) return;

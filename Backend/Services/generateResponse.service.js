@@ -46,7 +46,7 @@ Citations:
       }
     ],
     temperature: 0.2,
-    max_completion_tokens: 1500,
+    max_completion_tokens: 1000,
     stream: false
   });
 

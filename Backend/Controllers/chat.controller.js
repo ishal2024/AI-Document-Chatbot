@@ -109,7 +109,7 @@ export async function createChatController(req, res) {
     }
 
     // STEP 8: Generate summary
-    const maxCharacters = 4000;
+    const maxCharacters = 2000;
     const charactersPerChunk = Math.floor(maxCharacters / chunks.length);
 
     const context = chunks

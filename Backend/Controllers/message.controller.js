@@ -88,16 +88,12 @@ export const generateResponseController = async (req, res) => {
                     .byProperty("chatId")
                     .equal(chatId.toString()),
 
-                limit: 4,
+                limit: 2,
 
                 returnProperties: ["content", "pageNumber"]
             }
         );
 
-        // 9. Extract relevant context
-        const results = searchResult.objects.map((obj) => {
-            return obj.properties;
-        });
 
         const context = searchResult.objects
             .map((obj) => {

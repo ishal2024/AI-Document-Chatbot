@@ -13,6 +13,7 @@ import { useNavigate } from "react-router-dom";
 import api from "../../axios";
 import { useDispatch, useSelector } from "react-redux";
 import { setUpdateChatHistory } from "../../Redux/userSlicer";
+import { extractPdfText } from "./extractPdfText";
 
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
 
@@ -39,7 +40,7 @@ const UploadPDF = () => {
     if (file.size > MAX_FILE_SIZE_BYTES) {
       setErrorMessage("File exceeds the maximum limit of 10 MB.");
       setSelectedFile(null);
-      return;
+      return false;
     }
 
     setErrorMessage("");
@@ -84,43 +85,72 @@ const UploadPDF = () => {
 
 
 
-  const createChat = async () => {
-    const file = fileInputRef.current?.files?.[0];
+ const createChat = async () => {
+  const file = fileInputRef.current?.files?.[0];
 
-    if (!file || isCreating) return;
+  if (!file || isCreating) return;
 
-    try {
-      setIsCreating(true);
-      setErrorMessage(null);
-      handleFileValidation(file)
+  try {
+    setIsCreating(true);
+    setErrorMessage(null);
 
-      const formData = new FormData();
-      formData.append("document", file);
+    if (handleFileValidation(file) === false) return;
 
-      const response = await api.post("/chat/create", formData);
+    // Extract native and image text on frontend
+    const pages = await extractPdfText(file);
 
-      if (response.data.success) {
-        const { chat } = response.data.data;
-        dispatch(setUpdateChatHistory(chat))
-        navigate(`/chat/${chat._id}`);
-      } else {
-        setErrorMessage(response.data.message || "Failed to create chat.");
-      }
-    } catch (error) {
-      setErrorMessage(
-        error.response?.data?.message ||
-        "Something went wrong. Please try again."
-      );
+    // Check whether PDF contains readable text
+    const hasText = pages.some((page) => page.text.trim());
 
-      console.log(error);
-    } finally {
-      setIsCreating(false);
-
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
-      }
+    if (!hasText) {
+      setErrorMessage("No readable text found in this PDF.");
+      return;
     }
-  };
+
+    const formData = new FormData();
+
+    // Original PDF for Cloudinary
+    formData.append("document", file);
+
+    // Extracted text for embeddings
+    formData.append(
+      "pages",
+      JSON.stringify(
+        pages.map(({ pageNumber, text }) => ({
+          pageNumber,
+          text,
+        }))
+      )
+    );
+
+    const response = await api.post("/chat/create", formData);
+
+    if (response.data.success) {
+      const { chat } = response.data.data;
+
+      dispatch(setUpdateChatHistory(chat));
+
+      navigate(`/chat/${chat._id}`);
+    } else {
+      setErrorMessage(
+        response.data.message || "Failed to create chat."
+      );
+    }
+  } catch (error) {
+    setErrorMessage(
+      error.response?.data?.message ||
+      "Unable to process PDF. Please try again."
+    );
+
+    console.log(error);
+  } finally {
+    setIsCreating(false);
+
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  }
+};
 
   return (
     <div className="flex min-h-full w-full items-center justify-center px-4 py-10 sm:px-8 lg:px-12">

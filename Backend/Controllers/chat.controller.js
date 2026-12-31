@@ -29,7 +29,10 @@ export async function createChatController(req, res) {
     }
 
     // STEP 2: Extract PDF text
-    const extractedPages = await extractDocumentText(req.file);
+
+    const extractedPages = req.body?.pages
+      ? JSON.parse(req.body.pages)
+      : await extractDocumentText(req.file);
 
     if (!extractedPages.length) {
       return res.status(422).json({

@@ -462,92 +462,102 @@ const Chat = ({ chatHistory, chatId, totalTokenUsage = 0 , setCurrentPage , setA
   );
 
   return (
-    <section aria-label="AI PDF Conversation"
-      className="flex h-full min-h-0 w-full flex-col overflow-hidden bg-gradient-to-b from-violet-50/60 via-white/80 to-white">
-      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-violet-100 bg-white/90 px-3 py-3 backdrop-blur-md sm:px-5">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <BotIcon />
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
-              <h2 className="truncate text-sm font-bold text-slate-800">ChatPdf Assistant</h2>
-              <Sparkles className="hidden h-3.5 w-3.5 shrink-0 text-indigo-500 sm:block" />
+    <section
+  aria-label="AI PDF Conversation"
+  className="flex h-full min-h-0 w-full flex-col overflow-hidden bg-gradient-to-b from-violet-50/60 via-white/80 to-white"
+>
+  <header className="flex shrink-0 items-center justify-between gap-2 border-b border-violet-100 bg-white/90 px-3 py-3 backdrop-blur-md sm:px-5">
+    <div className="flex min-w-0 items-center gap-2.5">
+      <BotIcon />
+      <div className="min-w-0">
+        <div className="flex items-center gap-1.5">
+          <h2 className="truncate text-sm font-bold text-slate-800">
+            ChatPdf Assistant
+          </h2>
+          <Sparkles className="hidden h-3.5 w-3.5 shrink-0 text-indigo-500 sm:block" />
+        </div>
+        <p className="hidden truncate text-xs text-slate-500 sm:block">
+          Instant answers from your document
+        </p>
+      </div>
+    </div>
+
+    <TokenBalance used={used} />
+  </header>
+
+  <div
+    ref={scrollRef}
+    onScroll={({ currentTarget: box }) => {
+      followBottom.current =
+        box.scrollHeight - box.clientHeight - box.scrollTop < 48;
+    }}
+    className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-5 sm:px-5"
+  >
+    <div ref={listRef} className="mx-auto max-w-2xl space-y-5">
+      {messages.map((msg, index) => {
+        const key = msg._id ?? chatId + "-" + index;
+
+        if (msg.role === "user") {
+          return (
+            <div key={key} className="flex justify-end">
+              <div className="max-w-[88%] whitespace-pre-wrap rounded-2xl rounded-br-md border border-indigo-200/70 bg-indigo-50 px-4 py-3 text-[15px] font-medium leading-7 text-slate-900 shadow-sm [overflow-wrap:anywhere] sm:max-w-[80%]">
+                {msg.content}
+              </div>
             </div>
-            <p className="hidden truncate text-xs text-slate-500 sm:block">Instant answers from your document</p>
+          );
+        }
+
+        return (
+          <div key={key} className="flex w-full min-w-0 items-start">
+            {msg.isError ? (
+              <ErrorNotice>{msg.content}</ErrorNotice>
+            ) : (
+              <Reply
+                content={msg.content}
+                animate={animatedMessageId === msg._id}
+                setCurrentPage={setCurrentPage}
+                setActiveTab={setActiveTab}
+              />
+            )}
+          </div>
+        );
+      })}
+
+      {isGenerating && (
+        <div role="status" className="flex items-start">
+          <div className="flex items-center gap-1.5 rounded-2xl rounded-tl-md border border-violet-100 bg-white px-4 py-4 shadow-sm">
+            <span className="sr-only">Generating response</span>
+
+            {[0, 150, 300].map((delay) => (
+              <span
+                key={delay}
+                style={{ animationDelay: delay + "ms" }}
+                className="h-2 w-2 rounded-full bg-indigo-500 motion-safe:animate-bounce"
+              />
+            ))}
           </div>
         </div>
-        <TokenBalance used={used} />
-      </header>
-
-      <div ref={scrollRef}
-        onScroll={({ currentTarget: box }) => {
-          followBottom.current = box.scrollHeight - box.clientHeight - box.scrollTop < 48;
-        }}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-5 sm:px-6">
-        <div ref={listRef} className="mx-auto max-w-2xl space-y-5">
-          {messages.map((msg, index) => {
-            const key = msg._id ?? chatId + "-" + index;
-            if (msg.role === "user") {
-              return (
-                <div key={key} className="flex items-end justify-end gap-2.5">
-                  <div className="max-w-[84%] whitespace-pre-wrap rounded-2xl rounded-br-md border border-indigo-200/70 bg-indigo-50 px-4 py-3 text-[15px] font-medium leading-7 text-slate-900 shadow-sm [overflow-wrap:anywhere] sm:max-w-[78%]">
-                    {msg.content}
-                  </div>
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-violet-200 bg-white text-indigo-600 shadow-sm">
-                    <User className="h-4 w-4" />
-                  </div>
-                </div>
-              );
-            }
-
-            return (
-              <div key={key} className="flex items-start gap-2.5">
-                <BotIcon />
-                {msg.isError ? (
-                  <ErrorNotice>{msg.content}</ErrorNotice>
-                ) : (
-                  <Reply
-                    content={msg.content}
-                    animate={animatedMessageId === msg._id}
-                    setCurrentPage={setCurrentPage}
-                    setActiveTab={setActiveTab}
-                  />
-                )}
-              </div>
-            );
-          })}
-
-          {isGenerating && (
-            <div role="status" className="flex items-start gap-2.5">
-              <BotIcon />
-              <div className="flex items-center gap-1.5 rounded-2xl rounded-tl-md border border-violet-100 bg-white px-4 py-4 shadow-sm">
-                <span className="sr-only">Generating response</span>
-                {[0, 150, 300].map((delay) => (
-                  <span key={delay} style={{ animationDelay: delay + "ms" }}
-                    className="h-2 w-2 rounded-full bg-indigo-500 motion-safe:animate-bounce" />
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {error != null && (
-        <div className="shrink-0 px-4 pb-2 sm:px-6">
-          <ErrorNotice>{error.message ?? String(error)}</ErrorNotice>
-        </div>
       )}
+    </div>
+  </div>
 
-      <MessageInput
-        chatId={chatId}
-        totalTokenUsage={totalTokenUsage}
-        setMessages={setMessages}
-        isGenerating={isGenerating}
-        setIsGenerating={setIsGenerating}
-        setAnimatedMessageId={setAnimatedMessageId}
-        error={error}
-        setError={setError}
-      />
-    </section>
+  {error != null && (
+    <div className="shrink-0 px-4 pb-2 sm:px-6">
+      <ErrorNotice>{error.message ?? String(error)}</ErrorNotice>
+    </div>
+  )}
+
+  <MessageInput
+    chatId={chatId}
+    totalTokenUsage={totalTokenUsage}
+    setMessages={setMessages}
+    isGenerating={isGenerating}
+    setIsGenerating={setIsGenerating}
+    setAnimatedMessageId={setAnimatedMessageId}
+    error={error}
+    setError={setError}
+  />
+</section>
   );
 };
 

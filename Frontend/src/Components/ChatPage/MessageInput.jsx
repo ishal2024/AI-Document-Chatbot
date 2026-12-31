@@ -69,6 +69,7 @@ const MessageInput = ({ chatId,
     try {
       setIsGenerating(true);
       setError(null);
+      textareaRef.current.value = ""
 
       setMessages((prev) => [
         ...prev,
